@@ -1,5 +1,5 @@
 {
-    "name": "ezsystems/doctrine-dbal-schema",
+    "name": "se7enxweb/doctrine-dbal-schema",
     "description": "Abstraction layer, on top of Doctrine, for cross-DBMS schema import",
     "type": "ezplatform-bundle",
     "license": "GPL-2.0-only",
