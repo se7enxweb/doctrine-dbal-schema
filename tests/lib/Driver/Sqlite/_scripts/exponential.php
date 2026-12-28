@@ -16,8 +16,8 @@ declare(strict_types=1);
 
 use Doctrine\Bundle\DoctrineBundle\ConnectionFactory;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
-use EzSystems\DoctrineSchemaBundle\Doctrine\SqliteConnectionFactory;
 use EzSystems\DoctrineSchema\Database\Sqlite\SqliteSettings;
+use EzSystems\DoctrineSchemaBundle\Doctrine\SqliteConnectionFactory;
 
 $argv = $_SERVER['argv'];
 [, $task, $database, $process, $saves] = $argv;

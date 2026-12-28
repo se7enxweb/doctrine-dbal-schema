@@ -19,9 +19,8 @@ use EzSystems\DoctrineSchema\Database\Sqlite\WriterGate;
 use PDO;
 use PDOException;
 use PDOStatement;
-use ReturnTypeWillChange;
-
 use const PHP_VERSION_ID;
+use ReturnTypeWillChange;
 
 /**
  * A SQLite connection for several processes that save at the same time.
