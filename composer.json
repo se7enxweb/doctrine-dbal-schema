@@ -5,16 +5,17 @@
     "license": "GPL-2.0-only",
     "require": {
         "php": "^7.3 || ^8.0",
-        "doctrine/dbal": "^2.10",
+        "doctrine/dbal": "^2.13",
         "symfony/config": "^5.0",
         "symfony/dependency-injection": "^5.0",
         "symfony/http-kernel": "^5.0",
         "symfony/yaml": "^5.0"
     },
     "require-dev": {
+        "doctrine/doctrine-bundle": "^2.5",
         "ezsystems/ezplatform-code-style": "^0.4.0",
         "friendsofphp/php-cs-fixer": "^2.16",
-        "phpunit/phpunit": "^8.5"
+        "phpunit/phpunit": "^9.6"
     },
     "autoload": {
         "psr-4": {
