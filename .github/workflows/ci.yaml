@@ -15,6 +15,9 @@ env:
 jobs:
     cs-fix:
         name: Run code style check
+        env:
+            # this line's PHP CS Fixer 2 refuses PHP 8.1 otherwise
+            PHP_CS_FIXER_IGNORE_ENV: 1
         runs-on: "ubuntu-26.04"
         steps:
             - uses: actions/checkout@v7
