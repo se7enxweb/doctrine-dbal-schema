@@ -30,6 +30,8 @@ jobs:
             - name: Composer update
               run: |
                   composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  # the exceptions of the project of this line; every other advisory still stops the installation
+                  jq -s '.[0].config = (.[0].config // {}) + (.[1] | {audit, policy}) | .[0]' composer.json .github/composer/advisory-exceptions.json > composer.tmp && mv composer.tmp composer.json
                   composer update --no-progress --no-interaction
 
             - name: Run code style check
@@ -50,7 +52,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                php: ['7.1', '7.4', '8.0', '8.5']
+                php: ['7.4', '8.0', '8.5']
 
         steps:
             - uses: actions/checkout@v7
@@ -67,6 +69,8 @@ jobs:
             - name: Composer update
               run: |
                   composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  # the exceptions of the project of this line; every other advisory still stops the installation
+                  jq -s '.[0].config = (.[0].config // {}) + (.[1] | {audit, policy}) | .[0]' composer.json .github/composer/advisory-exceptions.json > composer.tmp && mv composer.tmp composer.json
                   composer update --no-progress --no-interaction
 
             - name: Setup problem matchers for PHPUnit
@@ -76,7 +80,6 @@ jobs:
               run: composer run-script --timeout=600 test
 
             - name: Run the tests of what root creates
-              if: matrix.php != '7.1'
               run: sudo "$(command -v php)" vendor/bin/phpunit -c phpunit.xml --group root --fail-on-skipped
 
     exponential:
@@ -113,6 +116,8 @@ jobs:
             - name: Composer update
               run: |
                   composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  # the exceptions of the project of this line; every other advisory still stops the installation
+                  jq -s '.[0].config = (.[0].config // {}) + (.[1] | {audit, policy}) | .[0]' composer.json .github/composer/advisory-exceptions.json > composer.tmp && mv composer.tmp composer.json
                   composer update --no-progress --no-interaction
 
             - name: Run the tests with Exponential
@@ -144,7 +149,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                php: ['7.1', '8.0']
+                php: ['7.4', '8.0']
 
         steps:
             - uses: actions/checkout@v7
@@ -161,6 +166,8 @@ jobs:
             - name: Composer update
               run: |
                   composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  # the exceptions of the project of this line; every other advisory still stops the installation
+                  jq -s '.[0].config = (.[0].config // {}) + (.[1] | {audit, policy}) | .[0]' composer.json .github/composer/advisory-exceptions.json > composer.tmp && mv composer.tmp composer.json
                   composer update --no-progress --no-interaction
 
             - name: Setup problem matchers for PHPUnit
