@@ -6,32 +6,123 @@ on:
             - main
             - '[0-9]+.[0-9]+'
     pull_request: ~
+    workflow_dispatch: ~
+
+env:
+    # the Symfony of this line, as the projects install it
+    SYNERGY: '~3.4.61'
 
 jobs:
     cs-fix:
         name: Run code style check
-        runs-on: "ubuntu-20.04"
-        strategy:
-            matrix:
-                php:
-                    - '7.3'
+        runs-on: "ubuntu-26.04"
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@v7
 
-            - name: Setup PHP Action
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '7.4'
+                  coverage: none
+                  extensions: pdo_sqlite, gd
+                  tools: composer:v2, cs2pr
+
+            - name: Composer update
+              run: |
+                  composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  composer update --no-progress --no-interaction
+
+            - name: Run code style check
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  composer run-script check-cs -- --format=checkstyle | cs2pr
+
+            - name: Show what to change
+              if: failure()
+              run: composer run-script check-cs -- --diff
+
+    tests:
+        name: Tests on SQLite
+        runs-on: "ubuntu-26.04"
+        timeout-minutes: 10
+
+        strategy:
+            fail-fast: false
+            matrix:
+                php: ['7.1', '7.4', '8.0', '8.5']
+
+        env:
+            # only PHPUnit 7 runs on PHP 7.1, and it gets no more updates
+            COMPOSER_NO_SECURITY_BLOCKING: ${{ matrix.php == '7.1' && '1' || '0' }}
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php }}
                   coverage: none
-                  extensions: 'pdo_sqlite, gd'
-                  tools: cs2pr
+                  extensions: pdo_sqlite, gd
+                  ini-values: memory_limit=-1
+                  tools: composer:v2
 
-            - uses: "ramsey/composer-install@v1"
+            - name: Composer update
+              run: |
+                  composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  composer update --no-progress --no-interaction
+
+            - name: Setup problem matchers for PHPUnit
+              run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
+
+            - name: Run test suite on SQLite
+              run: composer run-script --timeout=600 test
+
+            - name: Run the tests of what root creates
+              if: matrix.php != '7.1'
+              run: sudo "$(command -v php)" vendor/bin/phpunit -c phpunit.xml --group root --fail-on-skipped
+
+    exponential:
+        name: One SQLite file with Exponential
+        runs-on: "ubuntu-26.04"
+        timeout-minutes: 10
+
+        strategy:
+            fail-fast: false
+            matrix:
+                exponential:
+                    # the oldest supported release, without a writer queue of its own, and the current state
+                    - 'v6.0.14'
+                    - 'main'
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/checkout@v7
               with:
-                  dependency-versions: "highest"
+                  repository: se7enxweb/exponential
+                  ref: ${{ matrix.exponential }}
+                  path: exponential
 
-            - name: Run code style check
-              run: composer run-script check-cs -- --format=checkstyle | cs2pr
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.3'
+                  coverage: none
+                  extensions: pdo_sqlite, sqlite3, gd
+                  ini-values: memory_limit=-1
+                  tools: composer:v2
+
+            - name: Composer update
+              run: |
+                  composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  composer update --no-progress --no-interaction
+
+            - name: Run the tests with Exponential
+              run: vendor/bin/phpunit -c phpunit.xml --group exponential --fail-on-skipped
+              env:
+                  EXPONENTIAL_ROOT: ${{ github.workspace }}/exponential
 
     integration-tests-mysql:
         name: MySQL integration tests
@@ -51,36 +142,38 @@ jobs:
                     --health-timeout=5s
                     --health-retries=5
                     --tmpfs=/var/lib/mysql
-        runs-on: "ubuntu-20.04"
+        runs-on: "ubuntu-26.04"
         timeout-minutes: 60
 
         strategy:
             fail-fast: false
             matrix:
-                php:
-                    - '7.1'
-                    - '7.3'
-                    - '7.4'
+                php: ['7.1', '8.0']
+
+        env:
+            COMPOSER_NO_SECURITY_BLOCKING: ${{ matrix.php == '7.1' && '1' || '0' }}
 
         steps:
-            -   uses: actions/checkout@v2
+            - uses: actions/checkout@v7
 
-            -   name: Setup PHP Action
-                uses: shivammathur/setup-php@v2
-                with:
-                    php-version: ${{ matrix.php }}
-                    coverage: none
-                    extensions: pdo_mysql, gd
-                    tools: cs2pr
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php }}
+                  coverage: none
+                  extensions: pdo_mysql, pdo_sqlite, gd
+                  ini-values: memory_limit=-1
+                  tools: composer:v2
 
-            -   uses: "ramsey/composer-install@v1"
-                with:
-                    dependency-versions: "highest"
+            - name: Composer update
+              run: |
+                  composer require --dev --no-update --no-interaction "se7enxweb/synergy:$SYNERGY"
+                  composer update --no-progress --no-interaction
 
-            -   name: Setup problem matchers for PHPUnit
-                run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
+            - name: Setup problem matchers for PHPUnit
+              run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
-            -   name: Run integration test suite vs MySQL
-                run: composer run test
-                env:
-                    MYSQL_DATABASE_URL: "mysql://mysql:mysql@127.0.0.1:${{ job.services.mysql.ports[3306] }}/testdb"
+            - name: Run integration test suite vs MySQL
+              run: composer run-script --timeout=600 test
+              env:
+                  MYSQL_DATABASE_URL: "mysql://mysql:mysql@127.0.0.1:${{ job.services.mysql.ports[3306] }}/testdb"
