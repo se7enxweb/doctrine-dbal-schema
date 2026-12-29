@@ -8,10 +8,13 @@ declare(strict_types=1);
 
 namespace EzSystems\DoctrineSchemaBundle\DependencyInjection;
 
+use EzSystems\DoctrineSchema\Database\Sqlite\SqliteSettings;
+use EzSystems\DoctrineSchemaBundle\Doctrine\SqliteConnectionFactory;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
 
 class DoctrineSchemaExtension extends Extension
@@ -56,5 +59,38 @@ class DoctrineSchemaExtension extends Extension
                 $config['tables']['options']
             );
         }
+
+        $this->registerSqliteDriver($config['sqlite'], $container);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function registerSqliteDriver(
+        array $config,
+        ContainerBuilder $container
+    ): void {
+        $bundles = $container->hasParameter('kernel.bundles') ? $container->getParameter('kernel.bundles') : [];
+        if (!isset($bundles['DoctrineBundle'])) {
+            return;
+        }
+
+        $container->register(SqliteSettings::class, SqliteSettings::class)
+            ->setArguments([
+                $config['enabled'],
+                $config['wal'],
+                $config['lock_directory'] ?? '',
+                $config['transaction_wait'],
+                $config['cli_transaction_wait'],
+                $config['statement_wait'],
+                $config['cli_statement_wait'],
+            ]);
+
+        $container->register(SqliteConnectionFactory::class, SqliteConnectionFactory::class)
+            ->setDecoratedService('doctrine.dbal.connection_factory')
+            ->setArguments([
+                new Reference(SqliteConnectionFactory::class . '.inner'),
+                new Reference(SqliteSettings::class),
+            ]);
     }
 }
