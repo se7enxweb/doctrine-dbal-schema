@@ -154,4 +154,6 @@ Do not delete them while the site is in use: writers that have the old file open
 
 ## Copyright & License
 
+Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+
 Copyright (c) eZ Systems AS. For copyright and license details see provided LICENSE file.
